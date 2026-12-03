@@ -65,15 +65,6 @@ g1, g2, g3 = st.columns(3)
 
 with g1:
     fig, ax = plt.subplots(figsize=(5, 4))
-    sns.histplot(df_filtrado['Esperanza de vida'], bins=30, kde=True, ax=ax)
-    ax.set_title('Distribución de la esperanza de vida')
-    ax.set_xlabel('Esperanza de vida (años)')
-    ax.set_ylabel('Cantidad de registros')
-    st.pyplot(fig)
-    plt.close(fig)
-
-with g2:
-    fig, ax = plt.subplots(figsize=(5, 4))
     sns.boxplot(data=df_filtrado, x='Grupo', y='Esperanza de vida', hue='Grupo',
                 palette=colores, legend=False, ax=ax)
     ax.set_title('Esperanza de vida por grupo de países')
@@ -82,13 +73,24 @@ with g2:
     st.pyplot(fig)
     plt.close(fig)
 
-with g3:
+with g2:
     fig, ax = plt.subplots(figsize=(5, 4))
-    sns.scatterplot(data=df_filtrado, x='Años de escolaridad', y='Esperanza de vida',
-                    hue='Grupo', palette=colores, alpha=0.5, ax=ax)
+    sns.regplot(data=df_filtrado, x='Años de escolaridad', y='Esperanza de vida',
+                scatter_kws={'alpha': 0.4, 's': 15}, line_kws={'color': 'red'}, ax=ax)
     ax.set_title('Escolaridad y esperanza de vida')
     ax.set_xlabel('Años de escolaridad')
     ax.set_ylabel('Esperanza de vida (años)')
+    st.pyplot(fig)
+    plt.close(fig)
+
+with g3:
+    fig, ax = plt.subplots(figsize=(5, 4))
+    sns.lineplot(data=df_filtrado, x='Año', y='Esperanza de vida', hue='Grupo',
+                 palette=colores, marker='o', errorbar=None, ax=ax)
+    ax.set_title('Evolución de la esperanza de vida')
+    ax.set_xlabel('Año')
+    ax.set_ylabel('Esperanza de vida promedio (años)')
+    ax.legend(title='')
     st.pyplot(fig)
     plt.close(fig)
 
@@ -150,13 +152,16 @@ with h1:
 
 with h2:
     fig, ax = plt.subplots(figsize=(6, 4))
-    por_anio = df_filtrado.groupby(['Año', 'Grupo'])['Esperanza de vida'].mean().reset_index()
-    sns.lineplot(data=por_anio, x='Año', y='Esperanza de vida', hue='Grupo',
-                 palette=colores, marker='o', ax=ax)
-    ax.set_title('¿Cómo ha cambiado con los años?')
-    ax.set_xlabel('Año')
+    niveles = pd.cut(df_filtrado['Años de escolaridad'], bins=[0, 8, 12, 25],
+                     labels=['Hasta 8 años', 'De 8 a 12 años', 'Más de 12 años'])
+    por_nivel = df_filtrado.groupby(niveles, observed=True)['Esperanza de vida'].mean()
+    ax.bar(por_nivel.index.astype(str), por_nivel.values, color='#2ca02c')
+    for i, valor in enumerate(por_nivel.values):
+        ax.text(i, valor + 1, f'{valor:.0f} años', ha='center')
+    ax.set_ylim(0, 95)
+    ax.set_title('¿Se vive más donde se estudia más?')
+    ax.set_xlabel('Tiempo de estudio promedio de la población')
     ax.set_ylabel('Años de vida')
-    ax.legend(title='')
     st.pyplot(fig)
     plt.close(fig)
 
